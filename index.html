@@ -125,6 +125,9 @@
   .cell .amt.in { color:var(--green); }
   .cell .amt.muted { color:var(--label2); }
   .cell .chev-r { color:var(--label3); flex:none; }
+  a.cell { text-decoration:none; color:inherit; }
+  .cell .quitar { color:var(--red); font-size:15px; padding:8px 0 8px 12px; flex:none; }
+  .cell .t1.azul { color:var(--blue); }
   .ico { --c:var(--gray); width:32px; height:32px; border-radius:8.5px; display:grid; place-items:center; flex:none; color:#fff;
          background:linear-gradient(180deg, color-mix(in srgb, var(--c) 78%, #fff), var(--c) 85%);
          box-shadow:inset 0 0 0 .5px rgba(0,0,0,.06), 0 .5px 1px rgba(0,0,0,.08); }
@@ -399,6 +402,18 @@
       <div style="height:12px"></div>
       <button class="btn glass tinted glass-btn" id="wa-conectar">Conectar y enviar prueba</button>
     </div>
+    <div class="hdr">Correos que lee la app</div>
+    <div class="group with-ico" id="i-correos" style="margin-bottom:6px"></div>
+    <p class="ftr" style="margin:0 16px 16px">Busco avisos y extractos de tus bancos en todos estos correos.</p>
+    <div id="i-google" hidden style="margin-bottom:22px">
+      <p class="ftr" style="margin:0 16px 10px">Pega el ID de cliente y el secreto que creaste en Google Cloud. Solo se hace una vez.</p>
+      <div class="group">
+        <div class="field-row"><label for="g-id">ID de cliente</label><input id="g-id" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="…apps.googleusercontent.com"></div>
+        <div class="field-row"><label for="g-secreto">Secreto</label><input id="g-secreto" type="password" autocomplete="off"></div>
+      </div>
+      <div style="height:12px"></div>
+      <button class="btn glass tinted glass-btn" id="g-guardar">Guardar</button>
+    </div>
     <div class="group" id="i-vacio">
       <div class="empty">
         <svg class="bigico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg>
@@ -486,6 +501,7 @@ const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto"
 const MES_C = ["ene","feb","mar","abr","may","jun","jul","ago","sept","oct","nov","dic"];
 // Glifos al estilo SF Symbols, blancos sobre el color de cada categoría.
 const GLIFOS = {
+  mas: '<path class="t" d="M12 5.5v13M5.5 12h13"/>',
   comida: '<path class="t" d="M6 3v5.5a2 2 0 0 0 4 0V3M8 3v18M17.5 21V3c-2.2 1.3-3.5 4-3.5 7.5V14h3.5"/>',
   carrito: '<path class="t" d="M2.5 4h2.2l2.2 10h10.6L20 7.5H5.8"/><path d="M6.4 7.5H20l-2.5 6.5H7.8z"/><circle cx="8.5" cy="19" r="1.8"/><circle cx="17" cy="19" r="1.8"/>',
   carro: '<path fill-rule="evenodd" d="M5.4 10.4 7.2 6.3A2 2 0 0 1 9 5h6a2 2 0 0 1 1.8 1.3l1.8 4.1A2.5 2.5 0 0 1 20.5 13v4.5a1 1 0 0 1-1 1H18v1.2a1.3 1.3 0 0 1-2.6 0v-1.2H8.6v1.2a1.3 1.3 0 0 1-2.6 0v-1.2H4.5a1 1 0 0 1-1-1V13a2.5 2.5 0 0 1 1.9-2.6Zm2.3-.3h8.6l-1.2-3a.8.8 0 0 0-.7-.5H9.6a.8.8 0 0 0-.7.5ZM7 15.6a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Zm10 0a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Z"/>',
@@ -1822,8 +1838,59 @@ $("wa-conectar").onclick = async () => {
   b.disabled = false;
 };
 
+// Correos conectados: el principal (el de la hoja) y los que se añaden con permiso de Google.
+let esperandoCorreo = 0, enlaceCorreo = { url: "", t: 0 };
+async function pintarCorreos() {
+  const g = $("i-correos"); g.replaceChildren();
+  const c = (config && config.correos) || { principal: "", google: false, otros: [] };
+  if (c.principal) {
+    const row = el("div", "cell tall"), mn = el("div", "main");
+    mn.append(el("div", "t1", c.principal), el("div", "t2", "Principal"));
+    row.append(icono("sobre", "blue"), mn); g.append(row);
+  }
+  c.otros.forEach(o => {
+    const row = el("div", "cell tall"), mn = el("div", "main");
+    mn.append(el("div", "t1", o.correo), el("div", "t2", o.error || "Conectado"));
+    const q = el("button", "quitar", "Quitar");
+    q.onclick = async () => {
+      if (!confirm("¿Dejar de leer " + o.correo + "? Lo que ya se anotó se queda.")) return;
+      try { await run("quitarCorreo", token, o.correo); c.otros = c.otros.filter(x => x.correo !== o.correo); guardarLocal(); pintarCorreos(); aviso("Ya no leo " + o.correo); }
+      catch (e) { aviso(e.message, true); }
+    };
+    row.append(icono("sobre", o.error ? "red" : "teal"), mn, q); g.append(row);
+  });
+  const add = el(c.google ? "a" : "button", "cell tall tap"), mn = el("div", "main");
+  mn.append(el("div", "t1 azul", "Añadir correo"), el("div", "t2", c.google ? "Eliges la cuenta y aceptas en Google" : "Primero conecta tu cliente de Google"));
+  add.append(icono("mas", "blue"), mn, chevron()); g.append(add);
+  if (!c.google) { add.onclick = () => { $("i-google").hidden = !$("i-google").hidden; if (!$("i-google").hidden) $("g-id").focus(); }; return; }
+  add.target = "_blank"; add.rel = "noopener";
+  add.onclick = e => { if (!add.href) { e.preventDefault(); aviso("Un momento, preparo el enlace…"); } else esperandoCorreo = Date.now(); };
+  try {
+    if (Date.now() - enlaceCorreo.t > 600000) enlaceCorreo = { url: await run("enlaceConectarCorreo", token), t: Date.now() };
+    add.href = enlaceCorreo.url;
+  } catch (e) { mn.lastChild.textContent = e.message; }
+}
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden || !esperandoCorreo || Date.now() - esperandoCorreo > 900000) return;
+  try {
+    const antes = ((config.correos || {}).otros || []).length;
+    config.correos = (await run("obtenerConfig", token)).correos; guardarLocal(); pintarCorreos();
+    if (config.correos.otros.length > antes) { esperandoCorreo = 0; aviso("✓ Correo conectado. Busco sus avisos en el próximo minuto"); }
+  } catch (e) {}
+});
+$("g-guardar").onclick = async () => {
+  const b = $("g-guardar"); b.disabled = true;
+  try {
+    await run("guardarClienteGoogle", token, $("g-id").value, $("g-secreto").value);
+    config.correos = { ...(config.correos || { otros: [] }), google: true }; guardarLocal();
+    $("g-secreto").value = ""; $("i-google").hidden = true; pintarCorreos(); aviso("✓ Listo. Ahora toca Añadir correo");
+  } catch (e) { aviso(e.message, true); }
+  b.disabled = false;
+};
+
 function pintarImp() {
   pintarAvisos();
+  pintarCorreos();
   const tn = $("tabnum"); tn.hidden = !extractos.size; tn.textContent = extractos.size;
   const hay = extractos.size > 0, cargando = !$("i-cargando").hidden;
   $("i-vacio").hidden = hay || cargando || !$("i-clave-pdf").hidden;
