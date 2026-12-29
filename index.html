@@ -96,6 +96,16 @@
   .card h3 { margin:0 0 2px; font-size:17px; font-weight:600; display:flex; align-items:center; gap:6px; }
   .card .sub { color:var(--label2); font-size:13px; margin:0 0 14px; }
   .card > .group { margin-top:4px; }
+  .saltos { position:sticky; top:calc(env(safe-area-inset-top) + 52px); z-index:20; display:flex; gap:8px; overflow-x:auto; scrollbar-width:none;
+    margin:0 -16px; padding:6px 16px 8px; background:color-mix(in srgb, var(--bg) 85%, transparent); -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px); }
+  .saltos::-webkit-scrollbar { display:none; }
+  .saltos button { flex:none; min-height:44px; padding:0 16px; border-radius:22px; background:var(--fill); color:var(--label); font-size:15px; font-weight:500; transition:background .2s, color .2s; }
+  .saltos button[aria-current="true"] { background:var(--label); color:var(--bg); }
+  .sec-t { font-size:22px; line-height:28px; font-weight:700; letter-spacing:-.01em; margin:40px 4px 2px; padding-top:20px; border-top:.33px solid var(--sep);
+    scroll-margin-top:calc(env(safe-area-inset-top) + 112px); }
+  .sec-t.primera { margin-top:12px; padding-top:0; border-top:0; }
+  .sec-d { font-size:15px; line-height:20px; color:var(--label2); margin:0 4px; }
+  .ver-mas { color:var(--blue); font-size:17px; justify-content:center; }
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
   .mini { background:var(--cell); border-radius:20px; box-shadow:0 1px 2px rgba(0,0,0,.03); padding:12px 14px; }
   .mini .k { font-size:13px; font-weight:600; display:flex; align-items:center; gap:5px; }
@@ -292,7 +302,11 @@
   <section id="v-resumen" hidden>
     <h1>Resumen</h1>
     <div class="mes"><button class="chev glass glass-btn" data-mes="-1" aria-label="Mes anterior">‹</button><span class="lbl" id="r-mes"></span><button class="chev glass glass-btn" data-mes="1" aria-label="Mes siguiente">›</button></div>
-    <div class="card" id="r-plan-card" style="margin-top:0">
+    <nav class="saltos" id="r-saltos" aria-label="Secciones del resumen">
+      <button data-ir="s-mes" aria-current="true">Este mes</button><button data-ir="s-pres">Presupuesto</button><button data-ir="s-fijos">Pagos fijos</button><button data-ir="s-gastos">En qué gastas</button><button data-ir="s-anio">El año</button>
+    </nav>
+    <h2 class="sec-t primera" id="s-mes">Este mes</h2>
+    <div class="card" id="r-plan-card">
       <div style="display:flex;justify-content:space-between;align-items:center"><h3 id="r-queda-k">Te quedan para gastar</h3><button class="linkbtn" id="r-plan-editar">Editar plan</button></div>
       <div class="v num" id="r-queda" style="font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:6px 0 4px"></div>
       <p class="sub" id="r-queda-sub" style="margin:0 0 10px"></p>
@@ -309,13 +323,20 @@
       <div class="mini"><div class="k" style="color:var(--blue)">◎ Libre</div><div class="v num" id="r-libre"></div><div class="d" id="r-libre-d">Ingresos − gastos − ahorro</div></div>
       <div class="mini"><div class="k" style="color:var(--orange)">≡ Movimientos</div><div class="v num" id="r-n"></div><div class="d" id="r-prom"></div></div>
     </div>
-    <div class="card" id="r-tope-card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Presupuesto</h3><button class="linkbtn" data-plan="topes">Editar</button></div>
+    <h2 class="sec-t" id="s-pres">Presupuesto</h2>
+    <p class="sec-d">Cuánto llevas de cada tope.</p>
+    <div class="card" id="r-tope-card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Topes del mes</h3><button class="linkbtn" data-plan="topes">Editar</button></div>
       <p class="sub" id="r-tope-sub"></p><div class="group with-ico" id="r-topes" style="margin:0 -16px -16px;border-radius:0;box-shadow:none"></div></div>
+    <h2 class="sec-t" id="s-fijos">Pagos fijos</h2>
+    <p class="sec-d">Lo que se cobra solo cada mes.</p>
     <div class="card" id="r-fijos-card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Gastos fijos</h3><button class="linkbtn" data-plan="fijos">Editar</button></div>
       <p class="sub" id="r-fijos-sub"></p><div class="group with-ico" id="r-fijos" style="margin:0 -16px -16px;border-radius:0;box-shadow:none"></div></div>
     <div class="card" id="r-subs-card"><h3>Suscripciones y cobros fijos</h3>
       <p class="sub" id="r-subs-sub"></p><div class="group with-ico" id="r-subs" style="margin:0 -16px -16px;border-radius:0;box-shadow:none"></div></div>
+    <h2 class="sec-t" id="s-gastos">En qué gastas</h2>
+    <p class="sec-d">El detalle de este mes.</p>
     <div class="card"><h3>Por categoría</h3><p class="sub" id="r-cat-sub"></p><div class="stack" id="r-stack"></div><div class="group" id="r-cats" style="margin:0 -16px -16px;border-radius:0"></div></div>
+    <div class="card"><h3>Donde más gastas</h3><div class="group with-ico" id="r-top" style="margin:8px -16px -16px;border-radius:0;box-shadow:none"></div></div>
     <div class="card" id="r-debito-card"><h3>Cuentas débito</h3><p class="sub" id="r-debito-sub"></p>
       <div class="v num" id="r-debito" style="font-size:34px;font-weight:700;letter-spacing:-.02em;margin:-4px 0 12px"></div>
       <div class="stack" id="r-debito-stack"></div>
@@ -325,13 +346,13 @@
       <p class="ftr" id="r-debito-pie" style="margin:14px 0 0"></p>
     </div>
     <div class="card"><h3>Gasto diario</h3><p class="sub" id="r-dia-sub"></p><div id="r-dias"></div></div>
+    <h2 class="sec-t" id="s-anio">El año</h2>
     <div class="card"><h3 id="r-anio-k">Gastado este año</h3>
       <div class="v num" id="r-anio-total" style="font-size:34px;font-weight:700;letter-spacing:-.02em;margin:2px 0 2px"></div>
       <p class="sub" id="r-anio-sub"></p><div id="r-anio"></div>
       <div class="hdr" style="margin:16px 0 6px">Por categoría</div>
       <div class="stack" id="r-anio-stack"></div>
       <div class="group with-ico" id="r-anio-cats" style="margin:0 -16px -16px;border-radius:0;box-shadow:none"></div></div>
-    <div class="hdr">Donde más gastas</div><div class="group with-ico" id="r-top"></div>
   </section>
 
   <!-- MOVIMIENTOS -->
@@ -775,7 +796,37 @@ function pintarResumen() {
     row.append(mn, el("div", "amt num", fmt(o.v))); top.append(row);
   });
   if (!top.children.length) top.append(el("div", "cell t2", "Sin gastos este mes"));
+  ["r-cats", "r-subs", "r-anio-cats"].forEach(id => recortar($(id)));
 }
+
+// Listas largas: las primeras 5 y un botón para ver el resto.
+function recortar(lista, n = 5) {
+  const filas = [...lista.children];
+  if (filas.length <= n + 1) return;
+  filas.slice(n).forEach(f => f.hidden = true);
+  const b = el("button", "cell tap ver-mas", "Ver todas (" + filas.length + ")");
+  b.onclick = () => { filas.forEach(f => f.hidden = false); b.remove(); };
+  lista.append(b);
+}
+
+document.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => $(b.dataset.ir).scrollIntoView({ behavior: quieto() ? "auto" : "smooth" }));
+// Marca en los atajos la sección que se está leyendo.
+let marcaPendiente = false;
+addEventListener("scroll", () => {
+  if (marcaPendiente || tab !== "resumen") return;
+  marcaPendiente = true;
+  requestAnimationFrame(() => {
+    marcaPendiente = false;
+    const botones = [...document.querySelectorAll("[data-ir]")];
+    const pasados = botones.filter(b => $(b.dataset.ir).getBoundingClientRect().top < innerHeight * .4);
+    const actual = (pasados[pasados.length - 1] || botones[0]).dataset.ir;
+    botones.forEach(b => {
+      const on = b.dataset.ir === actual;
+      if (on && b.getAttribute("aria-current") !== "true") b.parentElement.scrollTo({ left: b.offsetLeft - 16, behavior: "smooth" });
+      b.setAttribute("aria-current", String(on));
+    });
+  });
+}, { passive: true });
 
 // De dónde salió cada movimiento y cómo: sale de la nota del extracto o del medio del atajo.
 const MEDIO_ICONO = {
