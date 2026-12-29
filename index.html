@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <meta name="color-scheme" content="light">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <style>
   :root {
     --blue:#007AFF; --green:#34C759; --red:#FF3B30; --orange:#FF9500; --yellow:#FFCC00; --mint:#00C7BE;
@@ -378,6 +378,13 @@
     <div class="group with-ico" id="i-correos" style="margin-bottom:6px"></div>
     <p class="ftr" style="margin:0 16px 16px">Busco avisos y extractos de tus bancos en todos estos correos.</p>
     <div class="group with-ico" style="margin-bottom:16px"><button class="cell tall tap" id="r-ir-importar"><div class="main"><div class="t1">Importar extractos</div><div class="t2">Revisar el correo o subir un PDF a mano</div></div></button></div>
+    <div class="group with-ico" style="margin-bottom:6px"><button class="cell tall tap" id="r-clave"><div class="main"><div class="t1" id="r-clave-t">Cambiar clave</div><div class="t2" id="r-clave-s">Crea una clave nueva y la anterior deja de servir</div></div></button></div>
+    <div id="r-clave-nueva" hidden style="margin-bottom:6px">
+      <div class="group"><div class="field-row"><input id="r-clave-v" readonly autocomplete="off" style="text-align:left;color:var(--label);font-family:ui-monospace,monospace;font-size:13px"></div></div>
+      <p class="ftr" style="margin:6px 16px 0">Ya quedó guardada en este celular. Cópiala en tu gestor de contraseñas y pégala en los atajos Gasto rápido y el de Wallet. No se vuelve a mostrar.</p>
+      <div class="group" style="margin-top:8px"><button class="cell tap" id="r-clave-copiar"><div class="main"><div class="t1" style="color:var(--blue)">Copiar clave</div></div></button></div>
+    </div>
+    <div style="margin-bottom:10px"></div>
     <div id="i-google" hidden style="margin-bottom:22px">
       <p class="ftr" style="margin:0 16px 10px">Pega el ID de cliente y el secreto que creaste en Google Cloud. Solo se hace una vez.</p>
       <div class="group">
@@ -844,6 +851,26 @@ document.querySelectorAll("#r-menu [data-panel]").forEach(b => b.onclick = () =>
 $("r-extractos-btn").onclick = () => irA("importar");
 $("r-ir-importar").onclick = () => irA("importar");
 $("r-otros-btn").onclick = () => verCategoria("Otros");
+let confirmarClave = 0;
+$("r-clave").onclick = async () => {
+  if (Date.now() - confirmarClave > 5000) {
+    confirmarClave = Date.now(); $("r-clave-t").textContent = "Toca otra vez para confirmar";
+    $("r-clave-s").textContent = "Tendrás que poner la clave nueva en los atajos";
+    setTimeout(() => { if (Date.now() - confirmarClave >= 5000) { $("r-clave-t").textContent = "Cambiar clave"; $("r-clave-s").textContent = "Crea una clave nueva y la anterior deja de servir"; } }, 5100);
+    return;
+  }
+  confirmarClave = 0; $("r-clave-t").textContent = "Cambiando…";
+  try {
+    const nueva = await run("cambiarClave", token);
+    token = nueva; localStorage.setItem("presupuesto_token", nueva);
+    $("r-clave-v").value = nueva; $("r-clave-nueva").hidden = false; aviso("Clave cambiada");
+  } catch (e) { aviso(e.message, true); }
+  $("r-clave-t").textContent = "Cambiar clave"; $("r-clave-s").textContent = "Crea una clave nueva y la anterior deja de servir";
+};
+$("r-clave-copiar").onclick = async () => {
+  try { await navigator.clipboard.writeText($("r-clave-v").value); aviso("Copiada"); }
+  catch (e) { $("r-clave-v").select(); aviso("Selecciónala y cópiala", true); }
+};
 
 // De dónde salió cada movimiento y cómo: sale de la nota del extracto o del medio del atajo.
 const MEDIO_ICONO = {
@@ -1721,7 +1748,7 @@ $("s-borrar").onclick = async () => {
 /* ---------- Importar ---------- */
 async function configurarWorker() {
   const src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-  const blob = new Blob([await (await fetch(src)).text()], { type: "text/javascript" });
+  const blob = new Blob([await (await fetch(src, { integrity: "sha512-BbrZ76UNZq5BhH7LL7pn9A4TKQpQeNCHOo65/akfelcIBbcVvYWOFQKPXIrykE3qZxYjmDX573oa4Ywsc7rpTw==" })).text()], { type: "text/javascript" });
   pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(blob);
 }
 // Reconstruye las líneas del PDF agrupando los textos por altura.
@@ -1739,7 +1766,7 @@ async function textoPagina(page) {
   return filas.map(f => f.items.sort((a, b) => a.x - b.x).map(i => i.s).join(" ")).join("\n");
 }
 async function leerPDF(data, clave) {
-  const pdf = await pdfjsLib.getDocument({ data, password: clave }).promise;
+  const pdf = await pdfjsLib.getDocument({ data, password: clave, isEvalSupported: false }).promise;
   const paginas = [];
   for (let i = 1; i <= pdf.numPages; i++) paginas.push(await textoPagina(await pdf.getPage(i)));
   return paginas;
