@@ -1,6 +1,6 @@
 {
-  "name": "Presupuesto",
-  "short_name": "Presupuesto",
+  "name": "Saldo",
+  "short_name": "Saldo",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

@@ -2,12 +2,12 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Presupuesto</title>
+<title>Saldo</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Presupuesto">
+<meta name="apple-mobile-web-app-title" content="Saldo">
 <meta name="theme-color" content="#F2F2F7">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -286,7 +286,7 @@
 
 <main>
   <section id="paso-clave" hidden>
-    <h1>Presupuesto</h1>
+    <h1>Saldo</h1>
     <div class="hdr">Clave</div>
     <div class="group"><div class="field-row"><input type="password" id="clave" placeholder="TOKEN del presupuesto" style="text-align:left;color:var(--label)" autocomplete="off"></div></div>
     <p class="ftr">Queda guardada solo en este dispositivo.</p>
@@ -295,7 +295,7 @@
     <p class="ftr" id="estado-clave" style="color:var(--red)"></p>
   </section>
 
-  <section id="cargando-app" hidden><h1>Presupuesto</h1><div class="group"><div class="loading"><div class="spin"></div><span>Cargando tu presupuesto…</span></div></div></section>
+  <section id="cargando-app" hidden><h1>Saldo</h1><div class="group"><div class="loading"><div class="spin"></div><span>Cargando tu presupuesto…</span></div></div></section>
 
   <!-- RESUMEN -->
   <section id="v-resumen" hidden>
@@ -1928,7 +1928,7 @@ async function pintarPush(g, aj) {
     };
     row.append(icono("campana", "red"), mn, sw);
   } else if (Notification.permission === "denied") {
-    mn.append(el("div", "t2", "Las bloqueaste. Actívalas en Ajustes, Notificaciones, Presupuesto"));
+    mn.append(el("div", "t2", "Las bloqueaste. Actívalas en Ajustes, Notificaciones, Saldo"));
     row.append(icono("campana", "red"), mn);
   } else {
     mn.append(el("div", "t2", "Toca para recibir cada gasto y las alertas aquí"));
