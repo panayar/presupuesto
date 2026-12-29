@@ -67,13 +67,13 @@
   .navbar .in { position:relative; height:52px; max-width:720px; margin:0 auto; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; padding:0 16px; }
   .navbar .ttl { font-weight:600; font-size:17px; opacity:0; transition:opacity .15s; }
   .navbar.scrolled .ttl { opacity:1; }
-  .navbar .right { justify-self:end; }
+  .navbar .right { justify-self:end; display:flex; gap:8px; align-items:center; }
   .navbtn { color:var(--blue); font-size:17px; min-height:44px; min-width:44px; display:inline-flex; align-items:center; justify-content:center; }
 
   .tabbar { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 12px); transform:translateX(-50%); z-index:30;
             width:min(calc(100% - 24px), 440px); border-radius:999px; padding:4px; }
-  .tabbar .in { position:relative; display:grid; grid-template-columns:repeat(5,1fr); height:56px; }
-  .lens { position:absolute; top:0; bottom:0; left:0; width:20%; border-radius:999px; background:rgba(120,120,128,.14);
+  .tabbar .in { position:relative; display:grid; grid-template-columns:repeat(3,1fr); height:56px; }
+  .lens { position:absolute; top:0; bottom:0; left:0; width:33.333%; border-radius:999px; background:rgba(120,120,128,.14);
           box-shadow:inset 0 1px 1px rgba(255,255,255,.7); transition:transform .6s cubic-bezier(.34,1.35,.64,1); }
   .tab { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; color:var(--label); font-size:10px; font-weight:600; letter-spacing:.01em; transition:color .3s; }
   .tab.on { color:var(--blue); }
@@ -102,6 +102,7 @@
   .saltos button { flex:none; min-height:44px; padding:0 16px; border-radius:22px; background:var(--fill); color:var(--label); font-size:15px; font-weight:500; transition:background .2s, color .2s; }
   .saltos button[aria-selected="true"] { background:var(--label); color:var(--bg); }
   #r-menu { margin-bottom:6px; }
+  .sub-h { font-size:22px; line-height:28px; font-weight:700; letter-spacing:-.01em; margin:32px 4px 10px; }
   .panel > .card:first-child { margin-top:4px; }
   .ver-mas { color:var(--blue); font-size:17px; justify-content:center; }
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
@@ -300,16 +301,19 @@
   <section id="v-resumen" hidden>
     <h1>Resumen</h1>
     <nav class="saltos" id="r-menu" role="tablist" aria-label="Secciones">
-      <button role="tab" data-panel="mes" aria-selected="true">Este mes</button><button role="tab" data-panel="pres" aria-selected="false">Presupuesto</button><button role="tab" data-panel="fijos" aria-selected="false">Fijos</button><button role="tab" data-panel="gastos" aria-selected="false">Gastos</button><button role="tab" data-panel="anio" aria-selected="false">El año</button><button role="tab" data-panel="ajustes" aria-selected="false">Ajustes</button>
+      <button role="tab" data-panel="mes" aria-selected="true">Este mes</button><button role="tab" data-panel="gastos" aria-selected="false">Gastos</button><button role="tab" data-panel="fijos" aria-selected="false">Fijos</button><button role="tab" data-panel="anio" aria-selected="false">El año</button>
     </nav>
     <div class="mes" id="r-mesbar"><button class="chev glass glass-btn" data-mes="-1" aria-label="Mes anterior">‹</button><span class="lbl" id="r-mes"></span><button class="chev glass glass-btn" data-mes="1" aria-label="Mes siguiente">›</button></div>
     <div class="panel" data-panel="mes">
+    <div class="group with-ico" id="r-extractos" hidden style="margin-top:4px"><button class="cell tall tap" id="r-extractos-btn"><div class="main"><div class="t1" id="r-extractos-t"></div><div class="t2">Revísalos para sumarlos a tu presupuesto</div></div></button></div>
     <div class="card" id="r-plan-card">
       <div style="display:flex;justify-content:space-between;align-items:center"><h3 id="r-queda-k">Te quedan para gastar</h3><button class="linkbtn" id="r-plan-editar">Editar plan</button></div>
       <div class="v num" id="r-queda" style="font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:6px 0 4px"></div>
       <p class="sub" id="r-queda-sub" style="margin:0 0 10px"></p>
       <div id="r-cuenta"></div>
     </div>
+    <div class="card" id="r-total-card" hidden><div style="display:flex;justify-content:space-between;align-items:center"><h3>Tope del mes</h3><button class="linkbtn" data-plan="topes">Editar</button></div>
+      <p class="sub" id="r-total-sub"></p><div class="group with-ico" id="r-total" style="margin:0 -16px -16px;border-radius:0;box-shadow:none"></div></div>
     <div class="card hero">
       <div class="k">Gastado</div>
       <div class="v num" id="r-gasto"></div>
@@ -322,19 +326,20 @@
       <div class="mini"><div class="k" style="color:var(--orange)">≡ Movimientos</div><div class="v num" id="r-n"></div><div class="d" id="r-prom"></div></div>
     </div>
     </div>
-    <div class="panel" data-panel="pres" hidden>
-    <div class="card" id="r-tope-card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Topes del mes</h3><button class="linkbtn" data-plan="topes">Editar</button></div>
-      <p class="sub" id="r-tope-sub"></p><div class="group with-ico" id="r-topes" style="margin:0 -16px -16px;border-radius:0;box-shadow:none"></div></div>
-    </div>
     <div class="panel" data-panel="fijos" hidden>
-    <div class="card" id="r-fijos-card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Gastos fijos</h3><button class="linkbtn" data-plan="fijos">Editar</button></div>
+    <div class="card" id="r-fijos-card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Pagos fijos</h3><button class="linkbtn" data-plan="fijos">Editar</button></div>
       <p class="sub" id="r-fijos-sub"></p><div class="group with-ico" id="r-fijos" style="margin:0 -16px -16px;border-radius:0;box-shadow:none"></div></div>
-    <div class="card" id="r-subs-card"><h3>Suscripciones y cobros fijos</h3>
+    <div class="card" id="r-subs-card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Pagos fijos</h3><button class="linkbtn" data-plan="fijos">Editar</button></div>
       <p class="sub" id="r-subs-sub"></p><div class="group with-ico" id="r-subs" style="margin:0 -16px -16px;border-radius:0;box-shadow:none"></div></div>
     </div>
     <div class="panel" data-panel="gastos" hidden>
+    <div class="card" id="r-tope-card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Por categoría</h3><button class="linkbtn" data-plan="topes">Topes</button></div>
+      <p class="sub" id="r-tope-sub"></p><div class="group with-ico" id="r-topes" style="margin:0 -16px -16px;border-radius:0;box-shadow:none"></div></div>
+    <div hidden>
     <div class="card"><h3>Por categoría</h3><p class="sub" id="r-cat-sub"></p><div class="stack" id="r-stack"></div><div class="group" id="r-cats" style="margin:0 -16px -16px;border-radius:0"></div></div>
+    </div>
     <div class="card"><h3>Donde más gastas</h3><div class="group with-ico" id="r-top" style="margin:8px -16px -16px;border-radius:0;box-shadow:none"></div></div>
+    <div hidden>
     <div class="card" id="r-debito-card"><h3>Cuentas débito</h3><p class="sub" id="r-debito-sub"></p>
       <div class="v num" id="r-debito" style="font-size:34px;font-weight:700;letter-spacing:-.02em;margin:-4px 0 12px"></div>
       <div class="stack" id="r-debito-stack"></div>
@@ -345,6 +350,7 @@
     </div>
     <div class="card"><h3>Gasto diario</h3><p class="sub" id="r-dia-sub"></p><div id="r-dias"></div></div>
     </div>
+    </div>
     <div class="panel" data-panel="anio" hidden>
     <div class="card"><h3 id="r-anio-k">Gastado este año</h3>
       <div class="v num" id="r-anio-total" style="font-size:34px;font-weight:700;letter-spacing:-.02em;margin:2px 0 2px"></div>
@@ -354,6 +360,7 @@
       <div class="group with-ico" id="r-anio-cats" style="margin:0 -16px -16px;border-radius:0;box-shadow:none"></div></div>
     </div>
     <div class="panel" data-panel="ajustes" hidden>
+    <h2 class="sub-h" style="margin-top:4px">Ajustes</h2>
     <div class="hdr" style="margin-top:12px">Avisos</div>
     <div class="group with-ico" id="i-avisos" style="margin-bottom:6px"></div>
     <p class="ftr" style="margin:0 16px 16px">Te llegan a tu Gmail, así suenan en el celular aunque no tengas la app abierta.</p>
@@ -369,6 +376,7 @@
     <div class="hdr">Correos que lee la app</div>
     <div class="group with-ico" id="i-correos" style="margin-bottom:6px"></div>
     <p class="ftr" style="margin:0 16px 16px">Busco avisos y extractos de tus bancos en todos estos correos.</p>
+    <div class="group with-ico" style="margin-bottom:16px"><button class="cell tall tap" id="r-ir-importar"><div class="main"><div class="t1">Importar extractos</div><div class="t2">Revisar el correo o subir un PDF a mano</div></div></button></div>
     <div id="i-google" hidden style="margin-bottom:22px">
       <p class="ftr" style="margin:0 16px 10px">Pega el ID de cliente y el secreto que creaste en Google Cloud. Solo se hace una vez.</p>
       <div class="group">
@@ -397,8 +405,21 @@
   </section>
 
   <!-- INVERSIONES -->
+
+  <!-- SALDOS -->
+  <section id="v-saldos" hidden>
+    <h1>Dinero</h1>
+    <div class="card hero" style="margin-top:0">
+      <div class="k">Todo lo que tienes</div>
+      <div class="v num" id="s-total"></div>
+      <div class="delta" id="s-sub"></div>
+    </div>
+    <div class="card" id="s-pat-card"><h3>Patrimonio mes a mes</h3><p class="sub" id="s-pat-sub"></p><div id="s-pat"></div></div>
+    <div id="s-grupos"></div>
+    <p class="ftr" id="s-pie" style="margin:14px 4px 0"></p>
+  </section>
   <section id="v-inv" hidden>
-    <h1>Inversiones</h1>
+    <h2 class="sub-h">Inversiones</h2>
     <div class="card hero" style="margin-top:0">
       <div class="k" id="v-inv-k"></div>
       <div class="v num" id="r-inv"></div>
@@ -415,19 +436,6 @@
     <div class="hdr" style="margin-top:22px">Movimientos</div>
     <div class="seg" id="r-inv-filtro"></div>
     <div id="r-inv-movs"></div>
-  </section>
-
-  <!-- SALDOS -->
-  <section id="v-saldos" hidden>
-    <h1>Saldos</h1>
-    <div class="card hero" style="margin-top:0">
-      <div class="k">Todo lo que tienes</div>
-      <div class="v num" id="s-total"></div>
-      <div class="delta" id="s-sub"></div>
-    </div>
-    <div class="card" id="s-pat-card"><h3>Patrimonio mes a mes</h3><p class="sub" id="s-pat-sub"></p><div id="s-pat"></div></div>
-    <div id="s-grupos"></div>
-    <p class="ftr" id="s-pie" style="margin:14px 4px 0"></p>
   </section>
   <section id="v-importar" hidden>
     <h1>Importar</h1>
@@ -473,9 +481,7 @@
 <nav class="tabbar glass" id="tabbar" hidden><div class="in"><span class="lens" id="lens"></span>
   <button class="tab on" data-tab="resumen"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 2.05V12h9.95A10 10 0 1 1 11 2.05z"/><path d="M13 2.05A10 10 0 0 1 21.95 11H13z" opacity=".55"/></svg>Resumen</button>
   <button class="tab" data-tab="movs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor"/></svg>Movimientos</button>
-  <button class="tab" data-tab="inv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17.5 9 11.5l4 4 8-8"/><path d="M15 7.5h6v6"/></svg>Inversiones</button>
-  <button class="tab" data-tab="saldos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/><path d="M6 6l9-3 2 3"/></svg>Saldos</button>
-  <button class="tab" data-tab="importar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>Importar<span class="tabnum" id="tabnum" hidden></span></button>
+  <button class="tab" data-tab="saldos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/><path d="M6 6l9-3 2 3"/></svg>Dinero</button>
 </div></nav>
 
 <div class="dimmer" id="dimmer" hidden></div>
@@ -634,15 +640,16 @@ $("guardar-clave").onclick = () => {
 };
 
 /* ---------- Navegación ---------- */
-const TITULOS = { resumen: "Resumen", movs: "Movimientos", inv: "Inversiones", saldos: "Saldos", importar: "Importar" };
+const TITULOS = { resumen: "Resumen", movs: "Movimientos", saldos: "Dinero", importar: "Importar" };
 function irA(t) {
   tab = t;
   const tabs = [...document.querySelectorAll(".tab")];
   tabs.forEach(b => b.classList.toggle("on", b.dataset.tab === t));
   const lens = $("lens"), idx = tabs.findIndex(b => b.dataset.tab === t);
-  lens.style.transform = `translateX(${idx * 100}%)`;
+  lens.style.transform = `translateX(${Math.max(idx, 0) * 100}%)`; lens.style.opacity = idx < 0 ? "0" : "";
   if (lens.animate && !quieto()) lens.animate([{ scale: "1" }, { scale: "1.08 1.16", background: "rgba(120,120,128,.22)" }, { scale: "1" }], { duration: 550, easing: "cubic-bezier(.22,1,.36,1)" });
   Object.keys(TITULOS).forEach(k => $("v-" + k).hidden = t !== k);
+  $("v-inv").hidden = t !== "saldos";
   $("nav-ttl").textContent = TITULOS[t];
   const r = $("nav-right"); r.replaceChildren();
   if (t === "resumen" || t === "movs") {
@@ -650,8 +657,13 @@ function irA(t) {
     b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
     b.onclick = () => abrirHoja(null, "nuevo"); r.append(b);
   }
+  if (t === "resumen") {
+    const g = el("button", "circle glass glass-btn"); g.style.color = "var(--label)"; g.setAttribute("aria-label", "Ajustes");
+    g.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+    g.onclick = () => verPanel("ajustes"); r.prepend(g);
+  }
   $("i-accion").hidden = true;
-  scrollTo(0, 0); pintarTodo(); entrar($("v-" + t));
+  scrollTo(0, 0); pintarTodo(); entrar($("v-" + t)); if (t === "saldos") entrar($("v-inv"));
 }
 const quieto = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 function entrar(sec) {
@@ -679,7 +691,7 @@ function moverThumb(seg) {
   if (!on || !on.offsetWidth) return;
   th.style.width = on.offsetWidth + "px"; th.style.transform = `translateX(${on.offsetLeft - 3}px)`;
 }
-document.querySelectorAll(".tab").forEach(b => b.onclick = () => irA(b.dataset.tab));
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => b.dataset.tab === "resumen" ? verPanel("mes") : irA(b.dataset.tab));
 addEventListener("scroll", () => $("navbar").classList.toggle("scrolled", scrollY > 30), { passive: true });
 document.querySelectorAll("[data-mes]").forEach(b => b.onclick = () => {
   const n = Math.min(11, Math.max(0, mesSel + parseInt(b.dataset.mes, 10)));
@@ -693,8 +705,7 @@ function pintarTodo() {
   document.querySelectorAll("[data-mes='1']").forEach(b => b.disabled = mesSel === 11);
   if (tab === "resumen") pintarResumen();
   if (tab === "movs") pintarMovs();
-  if (tab === "inv") pintarInversiones();
-  if (tab === "saldos") pintarSaldos();
+  if (tab === "saldos") { pintarSaldos(); pintarInversiones(); }
   if (tab === "importar") pintarImp();
 }
 
@@ -818,6 +829,7 @@ function verPanel(p) {
     b.setAttribute("aria-selected", String(on));
     if (on) b.parentElement.scrollTo({ left: b.offsetLeft - 16, behavior: quieto() ? "auto" : "smooth" });
   });
+  if (tab !== "resumen") irA("resumen");
   document.querySelectorAll("#v-resumen .panel").forEach(d => d.hidden = d.dataset.panel !== p);
   $("r-mesbar").hidden = p === "anio" || p === "ajustes";
   if (p === "ajustes") { pintarAvisos(); pintarCorreos(); }
@@ -825,6 +837,8 @@ function verPanel(p) {
   entrar(document.querySelector('#v-resumen .panel[data-panel="' + p + '"]'));
 }
 document.querySelectorAll("#r-menu [data-panel]").forEach(b => b.onclick = () => verPanel(b.dataset.panel));
+$("r-extractos-btn").onclick = () => irA("importar");
+$("r-ir-importar").onclick = () => irA("importar");
 
 // De dónde salió cada movimiento y cómo: sale de la nota del extracto o del medio del atajo.
 const MEDIO_ICONO = {
@@ -1103,10 +1117,11 @@ function proximoCobro(x, hoy) {
 }
 // Comer o moverse seguido en el mismo sitio no es un cobro fijo.
 const NO_FIJOS = ["Comida", "Mercado", "Transporte", "Compras online", "Ocio", "Otros"];
+let hayFijos = false;
 function pintarSuscripciones() {
   const hoy = new Date(), det = detectarFijos(D.movimientos, hoy).filter(x => !NO_FIJOS.includes(x.categoria)).map(x => ({ ...x, prox: proximoCobro(x, hoy) })).sort((a, b) => a.prox - b.prox);
   const lista = $("r-subs"); lista.replaceChildren();
-  $("r-subs-card").hidden = !det.length;
+  $("r-subs-card").hidden = !det.length || hayFijos;
   if (!det.length) return;
   const total = det.reduce((a, x) => a + x.monto, 0), subieron = det.filter(x => x.subio).length;
   $("r-subs-sub").textContent = fmt(total) + " al mes · " + fmt(total * 12) + " al año" + (subieron ? " · " + subieron + (subieron === 1 ? " subió de precio" : " subieron de precio") : "");
@@ -1313,22 +1328,23 @@ function pintarPlan(movs) {
     return bar;
   };
   const resto = (g, tope) => { const a = el("div", "amt num", g > tope ? "+" + fmt(g - tope) : fmt(tope - g)); a.style.color = g > tope ? "var(--red)" : ""; a.style.minWidth = "96px"; a.title = g > tope ? "Te pasaste" : "Te queda"; return a; };
+  const total = $("r-total"); total.replaceChildren(); $("r-total-card").hidden = !topesPlan.Total;
   if (!topes.length && !topesPlan.Total) {
-    $("r-tope-sub").textContent = "Ponle un tope mensual a cada categoría y te aviso cómo vas.";
+    $("r-tope-sub").textContent = "Ponle un tope a cada categoría y te aviso cómo vas.";
     const row = el("button", "cell tap"); row.append(icono("grafica", "blue"));
     const mn = el("div", "main"); mn.append(el("div", "t1", "Usar topes sugeridos"), el("div", "t2", "Según lo que gastaste los últimos 3 meses"));
     row.append(mn, chevron()); row.onclick = () => abrirPlan("topes", true); lista.append(row);
-  } else {
+  }
+  {
     const variable = Object.entries(gastoCat).reduce((a, [c, v]) => grupoDe(c) === "Fijos" ? a : a + v, 0);
     const pasadas = topes.filter(([k, v]) => (gastoCat[k] || 0) > v).length;
     const tt = topesPlan.Total;
-    $("r-tope-sub").textContent = tt
-      ? fmt(variable) + " de " + fmt(tt) + " en Comida y Resto" + (actual && tt > variable ? " · unos " + fmt((tt - variable) / faltan) + " al día" : "") + (pasadas ? " · " + pasadas + (pasadas === 1 ? " categoría pasada" : " categorías pasadas") : "")
-      : pasadas ? pasadas + (pasadas === 1 ? " categoría pasada" : " categorías pasadas") : actual ? "La raya marca dónde deberías ir hoy" : "";
+    if (topes.length || tt) $("r-tope-sub").textContent = pasadas ? pasadas + (pasadas === 1 ? " categoría pasada de su tope" : " categorías pasadas de su tope") : actual ? "La raya marca dónde deberías ir hoy" : "";
     if (tt) {
+      $("r-total-sub").textContent = "Todo menos los fijos" + (actual && tt > variable ? " · unos " + fmt((tt - variable) / faltan) + " al día" : "");
       const row = el("div", "cell"); row.append(icono("grafica", "blue"));
-      const mn = el("div", "main"); mn.append(el("div", "t1", "Total del mes"), el("div", "t2", fmt(variable) + " de " + fmt(tt)), barra(variable, tt));
-      row.append(mn, resto(variable, tt)); lista.append(row);
+      const mn = el("div", "main"); mn.append(el("div", "t1", fmt(variable) + " de " + fmt(tt)), barra(variable, tt));
+      row.append(mn, resto(variable, tt)); total.append(row);
     }
     GRUPOS.forEach(([nombre]) => {
       const cats = Object.keys({ ...gastoCat, ...Object.fromEntries(topes) }).filter(c => grupoDe(c) === nombre && ((gastoCat[c] || 0) > 0 || topesPlan[c]));
@@ -1350,8 +1366,10 @@ function pintarPlan(movs) {
 
   // Fijos
   const fl = $("r-fijos"); fl.replaceChildren();
+  hayFijos = c.fijos.length > 0; $("r-fijos-card").hidden = false;
   if (!c.fijos.length) {
     const det = detectarFijos(D.movimientos, new Date());
+    $("r-fijos-card").hidden = det.length > 0;
     $("r-fijos-sub").textContent = det.length ? "Encontré " + det.length + " gastos que se repiten cada mes." : "Agrega tus pagos de cada mes: arriendo, servicios, suscripciones.";
     const row = el("button", "cell tap"); row.append(icono("ciclo", "purple"));
     const mn = el("div", "main"); mn.append(el("div", "t1", det.length ? "Revisar gastos fijos" : "Agregar gastos fijos"));
@@ -1828,25 +1846,6 @@ function pintarAvisos() {
     };
     row.append(icono(gl, col), mn, sw); g.append(row);
   });
-  const row = el(aj.whatsappTel ? "div" : "button", "cell tall" + (aj.whatsappTel ? "" : " tap"));
-  const mn = el("div", "main"); mn.append(el("div", "t1", "WhatsApp"));
-  if (aj.whatsappTel) {
-    mn.append(el("div", "t2", "Cada gasto y las alertas al número que termina en " + aj.whatsappTel));
-    const sw = el("button", "sw"); sw.setAttribute("role", "switch"); sw.setAttribute("aria-label", "WhatsApp");
-    sw.setAttribute("aria-checked", String(aj.whatsapp !== false));
-    sw.onclick = async () => {
-      const v = sw.getAttribute("aria-checked") !== "true"; sw.setAttribute("aria-checked", String(v));
-      try { await run("guardarAjuste", token, "whatsapp", v); config.ajustes = { ...aj, whatsapp: v }; guardarLocal(); aviso("WhatsApp " + (v ? "activado" : "apagado")); }
-      catch (e) { sw.setAttribute("aria-checked", String(!v)); aviso(e.message, true); }
-    };
-    row.append(icono("celular", "green"), mn, sw);
-  } else {
-    mn.append(el("div", "t2", "Conecta tu número para recibir cada gasto"));
-    row.append(icono("celular", "green"), mn, chevron());
-    row.onclick = () => { $("i-wa").hidden = !$("i-wa").hidden; if (!$("i-wa").hidden) $("wa-tel").focus(); };
-  }
-  g.append(row);
-  if (aj.whatsappTel) $("i-wa").hidden = true;
   if (typeof APP !== "undefined") { pintarPush(g, aj); pintarAtajo(g); }
 }
 
@@ -1865,9 +1864,9 @@ async function pintarPush(g, aj) {
     mn.append(el("div", "t2", "Agrega la app a tu pantalla de inicio para activarlas"));
     row.append(icono("campana", "red"), mn);
   } else if (sub && Notification.permission === "granted") {
-    mn.append(el("div", "t2", "Cada gasto y las alertas en este dispositivo"));
+    mn.append(el("div", "t2", "Avisarme también de cada gasto, no solo de las alertas"));
     const sw = el("button", "sw"); sw.setAttribute("role", "switch"); sw.setAttribute("aria-label", "Notificaciones de cada gasto");
-    sw.setAttribute("aria-checked", String(aj.push !== false));
+    sw.setAttribute("aria-checked", String(aj.push === true));
     sw.onclick = async () => {
       const v = sw.getAttribute("aria-checked") !== "true"; sw.setAttribute("aria-checked", String(v));
       try { await run("guardarAjuste", token, "push", v); config.ajustes = { ...config.ajustes, push: v }; guardarLocal(); aviso(v ? "Te avisaré de cada gasto" : "Solo te llegarán las alertas"); }
@@ -1969,7 +1968,8 @@ $("g-guardar").onclick = async () => {
 function pintarImp() {
   pintarAvisos();
   pintarCorreos();
-  const tn = $("tabnum"); tn.hidden = !extractos.size; tn.textContent = extractos.size;
+  $("r-extractos").hidden = !extractos.size;
+  $("r-extractos-t").textContent = extractos.size === 1 ? "Tienes 1 extracto por revisar" : "Tienes " + extractos.size + " extractos por revisar";
   const hay = extractos.size > 0, cargando = !$("i-cargando").hidden;
   $("i-vacio").hidden = hay || cargando || !$("i-clave-pdf").hidden;
   $("i-resultado").hidden = !hay;
