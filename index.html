@@ -1179,6 +1179,9 @@ function pintarSuscripciones() {
 // El movimiento del mes que corresponde a un fijo o a un ingreso del plan.
 function pagoDe(item, movsMes, tipo, usados) {
   const k = item.patron || clavePlan(item.nombre), usd = item.moneda === "USD";
+  // Un fijo con patrón se reconoce por el nombre aunque cambie de precio.
+  const fijo = tipo === "Gasto" && item.patron ? movsMes.find(m => m.tipo === tipo && !usados.has(m) && [k, clavePlan(item.nombre)].includes(clavePlan(m.descripcion))) : null;
+  if (fijo) { usados.add(fijo); return fijo; }
   const cand = movsMes.filter(m => m.tipo === tipo && !usados.has(m) && Math.abs(m.monto - item.monto) <= item.monto * 0.3);
   const m = cand.find(m => clavePlan(m.descripcion) === k) || cand.find(m => { const c = clavePlan(m.descripcion); return c && k && (c.startsWith(k.split(" ")[0]) || k.startsWith(c.split(" ")[0])); })
     || (tipo === "Ingreso" ? cand.find(m => Math.abs(m.monto - item.monto) <= item.monto * (usd ? 0.15 : 0.1)) : null);
@@ -1425,6 +1428,15 @@ function pintarPlan(movs) {
       mn.append(t2);
       const amt = el("div", "amt num" + (x.mov ? " muted" : ""), fmt(x.mov ? x.mov.monto : x.monto));
       row.append(mn, amt);
+      if (!x.mov) {
+        // Pagado desde una cuenta que la app no lee: se anota a mano y cuenta como pagado.
+        row.classList.add("tap"); row.append(chevron());
+        const p2 = n => String(n).padStart(2, "0"), ult = new Date(D.anio, mesSel + 1, 0).getDate();
+        // La fecha del cobro y no la de hoy, para que el extracto no lo duplique después.
+        const dia = Math.min(x.dia || 1, ult, actual ? new Date().getDate() : 31);
+        const fecha = D.anio + "-" + p2(mesSel + 1) + "-" + p2(dia);
+        row.onclick = () => abrirHoja({ descripcion: x.nombre, monto: x.monto, tipo: "Gasto", categoria: x.categoria || "Otros", fecha, notas: "Pago fijo" }, "nuevo");
+      }
       if (x.mov) { const ok = el("span"); ok.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="var(--green)"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'; ok.style.cssText = "display:flex;flex:none"; row.append(ok); }
       fl.append(row);
     });
