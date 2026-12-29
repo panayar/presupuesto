@@ -197,6 +197,7 @@
   .linea.ingreso + .linea.ingreso { border-top:.33px solid var(--sep); }
   .linea.ingreso:active { opacity:.6; }
   .linkbtn { color:var(--blue); font-size:15px; font-weight:500; min-height:32px; }
+  .grupo-tope { display:flex; justify-content:space-between; padding:14px 16px 6px; font-size:13px; font-weight:600; letter-spacing:.02em; text-transform:uppercase; color:var(--label2); }
   .barra { position:relative; height:6px; border-radius:3px; background:var(--fill); margin-top:7px; }
   .barra i { position:absolute; left:0; top:0; bottom:0; border-radius:3px; max-width:100%; transition:width .6s cubic-bezier(.22,1,.36,1); }
   .barra b { position:absolute; top:-3px; bottom:-3px; width:2px; border-radius:1px; background:var(--label3); }
@@ -1092,8 +1093,14 @@ function sugerirTopes(movs, mesActual) {
   const ult = Object.keys(porMes).sort().slice(-3), out = {};
   const cats = new Set(ult.flatMap(k => Object.keys(porMes[k])));
   cats.forEach(c => { const v = mediana(ult.map(k => porMes[k][c] || 0)); if (v > 0) out[c] = Math.ceil(v / 50000) * 50000; });
+  const total = mediana(ult.map(k => Object.entries(porMes[k]).reduce((a, [c, v]) => grupoDe(c) === "Fijos" ? a : a + v, 0)));
+  if (total > 0) out.Total = Math.ceil(total / 100000) * 100000;
   return out;
 }
+
+// Fijos: lo que pagas igual cada mes. El tope Total cuenta Comida y Resto.
+const GRUPOS = [["Fijos", ["Arriendo", "Hogar y servicios", "Suscripciones", "Créditos"]], ["Comida", ["Comida", "Mercado"]], ["Resto", null]];
+const grupoDe = c => (GRUPOS.find(g => g[1] && g[1].includes(c)) || GRUPOS[2])[0];
 
 // Cuánto queda del mes: ingresos (llegados o por llegar) menos gastos, ahorro y fijos por pagar.
 // Montos del plan en dólares pasan a pesos con el dólar del día (pestaña Saldos).
@@ -1244,34 +1251,51 @@ function pintarPlan(movs) {
     if ([...c.ingresos, ...c.fijos].some(x => x.moneda === "USD")) { const n = el("p", "sub", "Dólar a " + fmt(tasa) + " para lo que está en USD."); n.style.margin = "8px 0 0"; cuenta.append(n); }
   }
 
-  // Topes
+  // Topes, por grupo
   const gastoCat = {};
   movs.filter(m => m.tipo === "Gasto" && m.monto > 0).forEach(m => { const k = m.categoria || "Otros"; gastoCat[k] = (gastoCat[k] || 0) + m.monto; });
-  const topes = Object.entries(plan.topes || {});
+  const topesPlan = plan.topes || {}, topes = Object.entries(topesPlan).filter(([k]) => k !== "Total");
   const lista = $("r-topes"); lista.replaceChildren();
-  const ritmo = actual ? (dia - .5) / diasMes : 1;
-  if (!topes.length) {
+  const ritmo = actual ? (dia - .5) / diasMes : 1, faltan = actual ? diasMes - dia + 1 : 0;
+  const barra = (g, tope) => {
+    const pct = g / tope, col = pct > 1 ? "var(--red)" : pct > ritmo + .1 ? "var(--orange)" : "var(--green)";
+    const bar = el("div", "barra"), i = el("i"); i.style.width = Math.min(100, pct * 100) + "%"; i.style.background = col; bar.append(i);
+    if (actual) { const b = el("b"); b.style.left = ritmo * 100 + "%"; bar.append(b); }
+    return bar;
+  };
+  const resto = (g, tope) => { const a = el("div", "amt num", g > tope ? "+" + fmt(g - tope) : fmt(tope - g)); a.style.color = g > tope ? "var(--red)" : ""; a.style.minWidth = "96px"; a.title = g > tope ? "Te pasaste" : "Te queda"; return a; };
+  if (!topes.length && !topesPlan.Total) {
     $("r-tope-sub").textContent = "Ponle un tope mensual a cada categoría y te aviso cómo vas.";
     const row = el("button", "cell tap"); row.append(icono("grafica", "blue"));
     const mn = el("div", "main"); mn.append(el("div", "t1", "Usar topes sugeridos"), el("div", "t2", "Según lo que gastaste los últimos 3 meses"));
     row.append(mn, chevron()); row.onclick = () => abrirPlan("topes", true); lista.append(row);
   } else {
-    const total = topes.reduce((a, [, v]) => a + v, 0), usado = topes.reduce((a, [k]) => a + (gastoCat[k] || 0), 0);
+    const variable = Object.entries(gastoCat).reduce((a, [c, v]) => grupoDe(c) === "Fijos" ? a : a + v, 0);
     const pasadas = topes.filter(([k, v]) => (gastoCat[k] || 0) > v).length;
-    $("r-tope-sub").textContent = fmt(usado) + " de " + fmt(total) + (pasadas ? " · " + pasadas + (pasadas === 1 ? " categoría pasada" : " categorías pasadas") : actual ? " · la raya marca dónde deberías ir hoy" : "");
-    topes.sort((a, b) => (gastoCat[b[0]] || 0) / b[1] - (gastoCat[a[0]] || 0) / a[1]).forEach(([cat, tope]) => {
-      const g = gastoCat[cat] || 0, pct = g / tope;
-      const col = pct > 1 ? "var(--red)" : pct > ritmo + .1 ? "var(--orange)" : "var(--green)";
-      const row = el("button", "cell tap"); row.append(ico({ tipo: "Gasto", categoria: cat }));
-      const mn = el("div", "main"); mn.append(el("div", "t1", cat), el("div", "t2", fmt(g) + " de " + fmt(tope)));
-      const bar = el("div", "barra"), i = el("i"); i.style.width = Math.min(100, pct * 100) + "%"; i.style.background = col; bar.append(i);
-      if (actual) { const b = el("b"); b.style.left = ritmo * 100 + "%"; bar.append(b); }
-      mn.append(bar);
-      const amt = el("div", "amt num", pct > 1 ? "+" + fmt(g - tope) : fmt(tope - g)); amt.style.color = pct > 1 ? "var(--red)" : ""; amt.style.minWidth = "96px";
-      amt.title = pct > 1 ? "Te pasaste" : "Te queda";
-      row.append(mn, amt, chevron());
-      row.onclick = () => verCategoria(cat);
-      lista.append(row);
+    const tt = topesPlan.Total;
+    $("r-tope-sub").textContent = tt
+      ? fmt(variable) + " de " + fmt(tt) + " en Comida y Resto" + (actual && tt > variable ? " · unos " + fmt((tt - variable) / faltan) + " al día" : "") + (pasadas ? " · " + pasadas + (pasadas === 1 ? " categoría pasada" : " categorías pasadas") : "")
+      : pasadas ? pasadas + (pasadas === 1 ? " categoría pasada" : " categorías pasadas") : actual ? "La raya marca dónde deberías ir hoy" : "";
+    if (tt) {
+      const row = el("div", "cell"); row.append(icono("grafica", "blue"));
+      const mn = el("div", "main"); mn.append(el("div", "t1", "Total del mes"), el("div", "t2", fmt(variable) + " de " + fmt(tt)), barra(variable, tt));
+      row.append(mn, resto(variable, tt)); lista.append(row);
+    }
+    GRUPOS.forEach(([nombre]) => {
+      const cats = Object.keys({ ...gastoCat, ...Object.fromEntries(topes) }).filter(c => grupoDe(c) === nombre && ((gastoCat[c] || 0) > 0 || topesPlan[c]));
+      if (!cats.length) return;
+      const g = cats.reduce((a, c) => a + (gastoCat[c] || 0), 0);
+      const h = el("div", "grupo-tope"); h.append(el("span", null, nombre), el("span", "num", fmt(g))); lista.append(h);
+      cats.sort((a, b) => (gastoCat[b] || 0) - (gastoCat[a] || 0)).forEach(cat => {
+        const gc = gastoCat[cat] || 0, tope = topesPlan[cat];
+        const row = el("button", "cell tap"); row.append(ico({ tipo: "Gasto", categoria: cat }));
+        const mn = el("div", "main"); mn.append(el("div", "t1", cat), el("div", "t2", tope ? fmt(gc) + " de " + fmt(tope) : "Sin tope"));
+        if (tope) mn.append(barra(gc, tope));
+        const sinTope = el("div", "amt num", fmt(gc)); sinTope.style.minWidth = "96px";
+        row.append(mn, tope ? resto(gc, tope) : sinTope, chevron());
+        row.onclick = () => verCategoria(cat);
+        lista.append(row);
+      });
     });
   }
 
@@ -1357,18 +1381,23 @@ function pintarEditorPlan() {
   // Topes
   const sug = sugerirTopes(D.movimientos, mesSel);
   hd("p-sec-topes", "Tope por categoría", "Usar sugeridos", () => { Object.entries(sug).forEach(([c, v]) => p.topes[c] = v); pintarEditorPlan(); });
-  const gt = el("div", "group");
-  config.categorias.forEach(cat => {
+  const filaTope = (cat, nombre, icon) => {
     const r = el("div", "field-row"); r.style.paddingLeft = "12px";
-    const l = el("label", null, cat); l.style.cssText = "width:auto;flex:1;display:flex;align-items:center;gap:10px";
-    l.prepend(ico({ tipo: "Gasto", categoria: cat }));
+    const l = el("label", null, nombre); l.style.cssText = "width:auto;flex:1;display:flex;align-items:center;gap:10px";
+    l.prepend(icon);
     const i = el("input", "num"); i.inputMode = "numeric"; i.style.flex = "none"; i.style.width = "130px";
     i.placeholder = sug[cat] ? "Sug. " + fmt(sug[cat]) : "Sin tope"; i.value = p.topes[cat] ? miles(p.topes[cat]) : "";
-    i.setAttribute("aria-label", "Tope de " + cat);
+    i.setAttribute("aria-label", "Tope de " + nombre);
     i.oninput = () => { i.value = miles(i.value); const v = entero(i.value); if (v) p.topes[cat] = v; else delete p.topes[cat]; };
-    r.append(l, i); gt.append(r);
+    r.append(l, i); return r;
+  };
+  const gtt = el("div", "group"); gtt.append(filaTope("Total", "Total del mes", icono("grafica", "blue"))); b.append(gtt);
+  b.append(el("p", "ftr", "Todo lo de Comida y Resto. Los fijos no cuentan aquí."));
+  GRUPOS.forEach(([nombre]) => {
+    const cats = config.categorias.filter(c => grupoDe(c) === nombre);
+    const h = el("p", "ftr", nombre); h.style.cssText = "margin:14px 16px 6px;text-transform:uppercase;font-weight:600"; b.append(h);
+    const gt = el("div", "group"); cats.forEach(cat => gt.append(filaTope(cat, cat, ico({ tipo: "Gasto", categoria: cat })))); b.append(gt);
   });
-  b.append(gt);
   b.append(el("p", "ftr", "Sugerido: lo que gastas normalmente en un mes (mediana de los últimos 3)."));
 
   // Fijos
