@@ -1261,8 +1261,10 @@ function cuentasDelMes(movsMes, plan, esActual, dia, tasa) {
     const mov = pagoDe(x, movsMes, "Gasto", usados);
     return { ...x, mov, estado: mov ? "pagado" : !esActual ? "no" : x.dia < dia ? "atrasado" : "pendiente" };
   }).sort((a, b) => a.dia - b.dia);
-  const porPagar = esActual ? fijos.filter(x => !x.mov).reduce((a, x) => a + x.monto, 0) : 0;
-  return { t, ingresos, fijos, porLlegar, porPagar, queda: t.Ingreso + porLlegar - t.Gasto - t.Ahorro - porPagar };
+  // Un fijo vencido sin movimiento se da por pagado.
+  const suma = e => esActual ? fijos.filter(x => x.estado === e).reduce((a, x) => a + x.monto, 0) : 0;
+  const porPagar = suma("pendiente"), sinExtracto = suma("atrasado");
+  return { t, ingresos, fijos, porLlegar, porPagar, sinExtracto, queda: t.Ingreso + porLlegar - t.Gasto - t.Ahorro - porPagar - sinExtracto };
 }
 
 function lineaIngreso(x, actual) {
@@ -1352,6 +1354,7 @@ function pintarPlan(movs) {
     if (otros > 0) cuenta.append(linea("Otros ingresos", fmt(otros)));
     cuenta.append(linea("Gastado", "−" + fmt(c.t.Gasto)));
     if (c.t.Ahorro) cuenta.append(linea("Ahorrado e invertido", "−" + fmt(c.t.Ahorro)));
+    if (c.sinExtracto) cuenta.append(linea("Fijos pagados, sin extracto", "−" + fmt(c.sinExtracto)));
     if (c.porPagar) cuenta.append(linea("Fijos por pagar", "−" + fmt(c.porPagar)));
     cuenta.append(linea(actual ? "Te quedan" : "Resultado", fmt(c.queda), "total"));
     if ([...c.ingresos, ...c.fijos].some(x => x.moneda === "USD")) { const n = el("p", "sub", "Dólar a " + fmt(tasa) + " para lo que está en USD."); n.style.margin = "8px 0 0"; cuenta.append(n); }
@@ -1418,13 +1421,13 @@ function pintarPlan(movs) {
     if (det.length) mn.append(el("div", "t2", det.slice(0, 3).map(x => x.nombre).join(", ")));
     row.append(mn, chevron()); row.onclick = () => abrirPlan("fijos"); fl.append(row);
   } else {
-    const pagados = c.fijos.filter(x => x.mov);
+    const pagados = c.fijos.filter(x => x.mov || x.estado === "atrasado");
     $("r-fijos-sub").textContent = actual ? (c.porPagar ? "Faltan " + fmt(c.porPagar) + " · " : "Todo pagado · ") + pagados.length + " de " + c.fijos.length + " pagados" : pagados.length + " de " + c.fijos.length + " se pagaron este mes";
     c.fijos.forEach(x => {
       const row = el("div", "cell"); row.append(ico({ tipo: "Gasto", categoria: x.categoria }));
       const mn = el("div", "main"); mn.append(el("div", "t1", x.nombre));
-      const est = x.mov ? "Pagado el " + diaCorto(x.mov.fecha + "T12:00:00") : x.estado === "atrasado" ? "Aún no aparece · era el día " + x.dia : x.estado === "pendiente" ? "Vence el día " + x.dia : "No se pagó";
-      const t2 = el("div", "t2", est); if (x.estado === "atrasado") t2.style.color = "var(--orange)";
+      const est = x.mov ? "Pagado el " + diaCorto(x.mov.fecha + "T12:00:00") : x.estado === "atrasado" ? "Pagado el día " + x.dia + " · llega con el extracto" : x.estado === "pendiente" ? "Vence el día " + x.dia : "No se pagó";
+      const t2 = el("div", "t2", est);
       mn.append(t2);
       const amt = el("div", "amt num" + (x.mov ? " muted" : ""), fmt(x.mov ? x.mov.monto : x.monto));
       row.append(mn, amt);
@@ -1432,7 +1435,7 @@ function pintarPlan(movs) {
         // Pagado desde una cuenta que la app no lee: se anota a mano y cuenta como pagado.
         row.classList.add("tap"); row.append(chevron());
         const p2 = n => String(n).padStart(2, "0"), ult = new Date(D.anio, mesSel + 1, 0).getDate();
-        // La fecha del cobro y no la de hoy, para que el extracto no lo duplique después.
+        // Fecha del cobro, no la de hoy.
         const dia = Math.min(x.dia || 1, ult, actual ? new Date().getDate() : 31);
         const fecha = D.anio + "-" + p2(mesSel + 1) + "-" + p2(dia);
         row.onclick = () => abrirHoja({ descripcion: x.nombre, monto: x.monto, tipo: "Gasto", categoria: x.categoria || "Otros", fecha, notas: "Pago fijo" }, "nuevo");

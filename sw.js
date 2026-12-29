@@ -1,4 +1,4 @@
-const CACHE = "presupuesto-2622d591b9";
+const CACHE = "presupuesto-57e9c877ca";
 const BASE = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE))); self.skipWaiting(); });
