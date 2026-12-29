@@ -306,6 +306,7 @@
     <div class="mes" id="r-mesbar"><button class="chev glass glass-btn" data-mes="-1" aria-label="Mes anterior">‹</button><span class="lbl" id="r-mes"></span><button class="chev glass glass-btn" data-mes="1" aria-label="Mes siguiente">›</button></div>
     <div class="panel" data-panel="mes">
     <div class="group with-ico" id="r-extractos" hidden style="margin-top:4px"><button class="cell tall tap" id="r-extractos-btn"><div class="main"><div class="t1" id="r-extractos-t"></div><div class="t2">Revísalos para sumarlos a tu presupuesto</div></div></button></div>
+    <div class="group with-ico" id="r-otros" hidden style="margin-top:4px"><button class="cell tall tap" id="r-otros-btn"><div class="main"><div class="t1" id="r-otros-t"></div><div class="t2">Ponles categoría y la app aprende el comercio</div></div></button></div>
     <div class="card" id="r-plan-card">
       <div style="display:flex;justify-content:space-between;align-items:center"><h3 id="r-queda-k">Te quedan para gastar</h3><button class="linkbtn" id="r-plan-editar">Editar plan</button></div>
       <div class="v num" id="r-queda" style="font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:6px 0 4px"></div>
@@ -740,6 +741,9 @@ function totales(lista) {
 /* ---------- Resumen ---------- */
 function pintarResumen() {
   const movs = delMes(mesSel), t = totales(movs), prev = mesSel > 0 ? totales(delMes(mesSel - 1)) : null;
+  const otros = movs.filter(m => m.tipo === "Gasto" && m.monto > 0 && (m.categoria || "Otros") === "Otros");
+  $("r-otros").hidden = !otros.length;
+  $("r-otros-t").textContent = (otros.length === 1 ? "1 gasto" : otros.length + " gastos") + " sin categoría · " + fmt(otros.reduce((a, m) => a + m.monto, 0));
   $("r-mes").textContent = MESES[mesSel] + " " + D.anio;
   contar($("r-gasto"), t.Gasto);
   const dl = $("r-delta");
@@ -839,6 +843,7 @@ function verPanel(p) {
 document.querySelectorAll("#r-menu [data-panel]").forEach(b => b.onclick = () => verPanel(b.dataset.panel));
 $("r-extractos-btn").onclick = () => irA("importar");
 $("r-ir-importar").onclick = () => irA("importar");
+$("r-otros-btn").onclick = () => verCategoria("Otros");
 
 // De dónde salió cada movimiento y cómo: sale de la nota del extracto o del medio del atajo.
 const MEDIO_ICONO = {
@@ -1040,6 +1045,7 @@ function pintarPatrimonio(S, total) {
   if (!S.cuentas.length) return;
   const mesHoy = hoyISO().slice(0, 7);
   const serie = (D.patrimonio || []).filter(p => p.mes < mesHoy).slice(-11).concat([{ mes: mesHoy, total }]);
+  if (serie.length < 2) { $("s-pat-card").hidden = true; return; }
   const ant = serie.length > 1 ? serie[serie.length - 2] : null, sub = $("s-pat-sub");
   if (ant) {
     const dif = total - ant.total;
@@ -1104,7 +1110,13 @@ function detectarFijos(movs, hoy) {
     out.push({ nombre, monto: Math.round(med), dia: mediana(l.map(m => +m.fecha.slice(8, 10))),
                categoria: cat, patron: k, meses, ultimo: ultimo.fecha, subio: ant && ult > ant * 1.05 && ult - ant >= 1000 ? ant : 0, ultMonto: ult });
   });
-  return out.sort((a, b) => b.monto - a.monto);
+  // El extracto y el correo nombran distinto el mismo cobro: queda el más reciente.
+  const vistos = {};
+  return out.sort((a, b) => b.ultimo.localeCompare(a.ultimo)).filter(x => {
+    const k = x.categoria + "|" + x.patron.split(" ")[0], v = vistos[k];
+    if (k.length > 4 + x.categoria.length && v && Math.abs(v.dia - x.dia) <= 3) return false;
+    vistos[k] = x; return true;
+  }).sort((a, b) => b.monto - a.monto);
 }
 
 // Lo que se cobra solo cada mes, por fecha del próximo cobro: sirve para ver qué cancelar.
